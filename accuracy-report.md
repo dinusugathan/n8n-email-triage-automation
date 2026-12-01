@@ -21,7 +21,7 @@ Company identification uses a domain lookup in code, not the model. The V2 promp
 
 ## What was not tested
 - The Gmail trigger has not been exercised with a real email.
-- Sample runs end at the scoring node. The duplicate lookup (`Skip Existing Rows`) and the table insert were not run live, and `Email Triage V2` is empty.
+- In execution 33, sample runs ended at the scoring node. The duplicate lookup (`Skip Existing Rows`) and the live table insert were not run. The repository now includes a separate append-only `Save All Results` audit branch for test and live rows; that new branch was not part of execution 33 and requires a fresh n8n run.
 - The safety-reject branch (`Record Safety Rejection`) was not reached. Sample 13 was flagged by the code check but still sent to the model, because sample runs always call it.
 - One run per email. Model variability was not measured.
 - The 20 samples were written alongside the rules, so this is a demonstration, not an independent accuracy study.

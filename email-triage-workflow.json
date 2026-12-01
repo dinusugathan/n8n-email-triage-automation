@@ -129,7 +129,6 @@
           "mode": "list",
           "value": "gpt-6-luna"
         },
-        "builtInTools": {},
         "options": {}
       },
       "id": "7e12aa00-0000-4000-8000-000000000007",
@@ -389,6 +388,158 @@
       ],
       "notes": "Candidate = proposed record, not authorization to create a ticket. Review rows are quarantined by status.",
       "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "SELECT_EMAIL_TRIAGE_RESULTS_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message_id": "={{ $json.message_id }}",
+            "sender": "={{ $json.sender }}",
+            "company": "={{ $json.company }}",
+            "subject": "={{ $json.subject }}",
+            "fingerprint": "={{ $json.fingerprint }}",
+            "request_type": "={{ $json.request_type }}",
+            "urgency": "={{ $json.urgency }}",
+            "decision": "={{ $json.decision }}",
+            "reason": "={{ $json.reason }}",
+            "source": "={{ $json.test_mode ? 'Test' : 'Live' }}",
+            "execution_id": "={{ String($execution.id) }}",
+            "sample": "={{ $json.sample || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sender",
+              "displayName": "sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fingerprint",
+              "displayName": "fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "request_type",
+              "displayName": "request_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgency",
+              "displayName": "urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sample",
+              "displayName": "sample",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7e12aa00-0000-4000-8000-000000000015",
+      "name": "Save All Results",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        -520
+      ],
+      "notes": "Append-only audit table: every finalized test or live result, including batch duplicates and rejected rows. Decision is before persistent live duplicate filtering. Do not connect ticket creation to this table.",
+      "notesInFlow": true
     }
   ],
   "connections": {
@@ -483,6 +634,11 @@
             "node": "Synthetic Test?",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Save All Results",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -510,6 +666,11 @@
         [
           {
             "node": "Filter Duplicate Or Missing Key",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save All Results",
             "type": "main",
             "index": 0
           }
