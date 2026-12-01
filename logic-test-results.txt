@@ -1,4 +1,4 @@
-V2 isolated logic checks — NOT a live n8n execution
+Isolated JavaScript logic checks — NOT a live n8n execution
 PASS 20 fixture records
 PASS sender matches 20/20
 PASS company matches 20/20

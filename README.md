@@ -1,48 +1,64 @@
-# n8n Email Triage Automation
+# AI Email Triage Automation with n8n
 
-n8n workflows that read support emails and extract sender, company, request type and urgency into an n8n Data Table.
+A hybrid workflow that converts incoming support emails into structured records containing sender, company, request type and urgency. JavaScript handles identity mapping and safety checks; an OpenAI model handles natural-language classification.
 
-There are two versions. V2 is the current one.
+## Test results
 
-| | V1 | V2 |
-|---|---|---|
-| n8n workflow | Email Request Extraction to Table (`MZdZLTmsZLbPlxR8`) | Email Triage V2 - Hybrid AI and Safety (`xzOXnoleexsAZiV8`) |
-| Source | `workflow.workflow.ts` (n8n SDK) | `workflow.v2.json` (n8n JSON, imported into n8n) |
-| Data table | Email Requests | Email Triage V2 |
-| Company | guessed by the model | mapped from the sender domain in code (unknown domain -> `Unknown`) |
-| Safety | prompt rule only | code checks before the AI call, schema validation after |
-| Duplicates | none | in-batch duplicate flag, plus lookup by message ID and content hash before insert |
-| Trigger | Gmail (every minute, unread) | Gmail (every minute, unread, `label:triage-demo in:inbox`) plus a manual trigger that runs 20 samples |
-| Status | unpublished | unpublished |
+The manual benchmark (n8n execution 33) processed 20 synthetic emails with 20 valid model outputs.
 
-## V2 nodes
-1. **Run 20 Sample Emails** (Manual Trigger) -> **Load Original Fixtures** (Code): 20 embedded sample emails, each with expected labels.
-2. **New Email** (Gmail Trigger v1.4): polls every minute for unread mail with the label `triage-demo` in the inbox; `simple: false` returns the full body.
-3. **Normalize Email** (Code): lowercases and validates the sender, maps the domain to a company (`atlas.example` -> Atlas Trading, `cedar.example` -> Cedar Logistics, `orbit.example` -> Orbit Services, `palm.example` -> Palm Retail, else `Unknown`), builds a SHA-256 fingerprint of sender + subject + body, flags batch duplicates, and collects review reasons: invalid sender, unknown client, missing message ID, missing body, oversize text, suspicious instruction.
-4. **Safe To Classify?** (IF): sends the email to the model only when `run_model` is true. Sample emails always go to the model.
-5. **Extract Request Details** (Information Extractor v1.2) with **OpenAI Chat Model** (v1.3, `gpt-6-luna`, Gateway credits): classifies `request_type` and `urgency` only. See `PROMPT.v2.md`.
-6. **Validate Model Result** (Code): checks the output against the allowed values, then sets `decision` to Candidate, Review or Duplicate, with a reason. An Ambiguous request type goes to Review.
-7. **Record Safety Rejection** (Code): builds the same record for emails the safety gate blocked (no model call), as Review.
-8. **Synthetic Test?** (IF): sample emails go to **Evaluate All 20** (Code), which scores the results against the expected labels and writes nothing. Live emails continue.
-9. **Filter Duplicate Or Missing Key** (Code) -> **Skip Existing Rows** (Data Table, row does not exist; matches on message ID or fingerprint) -> **Save Triage Row** (Data Table insert).
+| Metric | Result |
+|---|---:|
+| Sender | 20/20 |
+| Company | 20/20 |
+| Request type | 19/20 |
+| Urgency | 20/20 |
+| Overall field accuracy | 79/80 (98.75%) |
+| Complete record accuracy | 19/20 (95%) |
+| Complete records with proposed business labels | 20/20 (100%) |
 
-Data table `Email Triage V2` (all strings): `message_id`, `sender`, `company`, `subject`, `fingerprint`, `request_type`, `urgency`, `decision`, `reason`.
+The only mismatch against the original labels was a payment question classified as Billing instead of Ambiguous. Billing is the proposed revised business label. Both label sets are retained in the evaluation. The samples informed the prompt design; these figures are not independent production accuracy estimates.
 
-Candidate means a proposed record, not authorization for any action. Review rows are quarantined by the `decision` column.
+Safety decisions: 16 Candidate, 3 Review, 1 Duplicate.
 
-## Differences between `workflow.v2.json` and what is saved in n8n
-- The data table ID is the real `Email Triage V2` table, not a placeholder.
-- The Gmail trigger uses the connected Gmail account, and the model uses Gateway credits.
-- The model node's `builtInTools` setting was removed because n8n rejected it.
-- Node notes are not carried over, and nodes are grouped on the canvas.
+## Repository files
 
-## Results — V2 only
-- [V2 accuracy report](ACCURACY.v2.md) and [V2 extraction results](results.v2.csv): live model run of 20 synthetic samples (execution 33).
-- 79/80 fields correct (98.75%) and 19/20 complete records (95%) against the original reference labels; 20/20 complete records against the proposed business labels.
-- [V2 isolated logic checks](V2_LOGIC_TESTS.txt): mocked-model checks, separate from the actual model benchmark.
-- `PROMPT.md` and `workflow.workflow.ts` remain as historical V1 source only.
+| File | Description |
+|---|---|
+| [email-triage-workflow.json](email-triage-workflow.json) | Importable n8n workflow |
+| [setup-guide.md](setup-guide.md) | Setup, configuration and retesting instructions |
+| [ai-prompt-and-schema.md](ai-prompt-and-schema.md) | Model instructions and structured output schema |
+| [test-results.csv](test-results.csv) | Actual per-email extraction results from execution 33 |
+| [accuracy-report.md](accuracy-report.md) | Accuracy, safety outcomes and limitations |
+| [logic-test-results.txt](logic-test-results.txt) | Isolated JavaScript checks using mocked AI responses |
 
-## Known limitations (V2)
-- The Gmail trigger, the safety-reject branch and the real table insert have not been run live. The only verification of those paths used simulated output.
-- The duplicate lookup and the insert are not atomic, so two runs at the same moment could still insert twice.
-- Sample runs stop at scoring and do not write to the table.
+## Workflow design
+
+- **Input:** manual trigger with 20 embedded synthetic emails, or Gmail trigger scoped to unread inbox mail with the triage-demo label.
+- **Normalize Email:** extracts sender, uses a fictional domain-to-company registry, generates a SHA-256 fingerprint, and identifies suspicious or incomplete messages and in-batch duplicates.
+- **Safe To Classify?:** live emails with safety flags bypass the model and receive a review or duplicate decision. Synthetic samples all reach the model for comparable extraction scoring.
+- **Information Extractor:** OpenAI model classifies request type and urgency only, without action tools.
+- **Validate Model Result:** checks allowed values and routes ambiguous or invalid output for review.
+- **Test mode:** evaluates all 20 samples against both reference label sets without writing to the live table.
+- **Live mode:** checks existing message IDs or fingerprints before writing candidate or review records to the Email Triage V2 Data Table.
+
+The Data Table uses nine string columns: message_id, sender, company, subject, fingerprint, request_type, urgency, decision, reason.
+
+## Quick start
+
+Download the [workflow JSON](email-triage-workflow.json) and import it into a new n8n workflow. Select your OpenAI/Gateway credential and follow the [setup guide](setup-guide.md). Keep the workflow unpublished until validation is complete.
+
+The repository JSON is the import template. In the tested n8n instance, the user selected the real Data Table and connected Gmail and Gateway credentials, removed the model node's unsupported builtInTools setting, and grouped nodes on the canvas. Credentials are not embedded in this repository.
+
+## Limitations and safety
+
+- Gmail polling, the live safety-rejection branch and persistent Data Table insertion were not exercised during execution 33.
+- Duplicate lookup and insertion are not atomic. Production ticket creation needs transactional idempotency and unique constraints.
+- Company mapping is provisional and does not authenticate sender identity. A verified CRM contact and trusted provider authentication are required in production.
+- One model run per sample; test on unseen emails and repeat runs to assess variability.
+- Candidate is a proposed record, never authorization to create a ticket. The workflow does not create real tickets.
+
+See the [accuracy report](accuracy-report.md) for failure analysis and the [setup guide](setup-guide.md) for further testing.
+
+## AI assistance
+
+ChatGPT assisted with the improved workflow JSON, JavaScript validation, prompt engineering, documentation and isolated logic tests. The actual model benchmark was executed in n8n and its recorded results are included separately. Review and understand the implementation before deployment.

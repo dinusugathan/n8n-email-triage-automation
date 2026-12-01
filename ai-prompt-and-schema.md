@@ -1,4 +1,4 @@
-# V2 AI model and prompt
+# AI prompt and structured output schema
 
 **Model:** `gpt-6-luna` (OpenAI Chat Model v1.3, via n8n Gateway credits), used by the Information Extractor v1.2. It classifies only; company is not asked of the model.
 

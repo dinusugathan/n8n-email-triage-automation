@@ -1,4 +1,4 @@
-# V2 test results
+# Accuracy report and failure analysis
 
 Run: n8n execution 33 of `Email Triage V2 - Hybrid AI and Safety`, started from the manual trigger. The 20 embedded sample emails went through the real model (`gpt-6-luna`). Status: success. 20 of 20 model outputs were valid.
 
