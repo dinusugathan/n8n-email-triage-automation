@@ -16,8 +16,8 @@ The one miss against the original labels is sample 17 ("Payment question. Please
 | Review | 3 | 12 (unknown client), 13 (suspicious instruction), 14 (ambiguous request) |
 | Duplicate | 1 | 11 (repeat of 01, batch duplicate) |
 
-## Compared with V1
-V1 scored sender 20/20, request type 19/20, urgency 18/20, company 1/20 exact. The V2 company field comes from a domain lookup in code, not the model. The V2 prompt rules were written with these samples in view, so the urgency gain is not independent evidence.
+## Interpretation
+Company identification uses a domain lookup in code, not the model. The V2 prompt rules were written with these samples in view, so the results are not independent evidence of production performance.
 
 ## What was not tested
 - The Gmail trigger has not been exercised with a real email.

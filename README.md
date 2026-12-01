@@ -36,9 +36,11 @@ Candidate means a proposed record, not authorization for any action. Review rows
 - The model node's `builtInTools` setting was removed because n8n rejected it.
 - Node notes are not carried over, and nodes are grouped on the canvas.
 
-## Results
-- `ACCURACY.v2.md` and `results.v2.csv`: live run of the 20 samples (execution 33).
-- `ACCURACY.md`, `results.csv`, `PROMPT.md`, `workflow.workflow.ts`: V1.
+## Results — V2 only
+- [V2 accuracy report](ACCURACY.v2.md) and [V2 extraction results](results.v2.csv): live model run of 20 synthetic samples (execution 33).
+- 79/80 fields correct (98.75%) and 19/20 complete records (95%) against the original reference labels; 20/20 complete records against the proposed business labels.
+- [V2 isolated logic checks](V2_LOGIC_TESTS.txt): mocked-model checks, separate from the actual model benchmark.
+- `PROMPT.md` and `workflow.workflow.ts` remain as historical V1 source only.
 
 ## Known limitations (V2)
 - The Gmail trigger, the safety-reject branch and the real table insert have not been run live. The only verification of those paths used simulated output.
