@@ -20,8 +20,7 @@ The one miss against the original labels is sample 17 ("Payment question. Please
 Company identification uses a domain lookup in code, not the model. The V2 prompt rules were written with these samples in view, so the results are not independent evidence of production performance.
 
 ## What was not tested
-- The Gmail trigger has not been exercised with a real email.
-- In execution 33, sample runs ended at the scoring node. The duplicate lookup (`Skip Existing Rows`) and the live table insert were not run. The latest uploaded workflow includes a separate append-only `Save All Results` branch that stores sender, company, request type and urgency in Records for test and live rows. That branch was not part of execution 33 and requires a fresh n8n run.
-- The safety-reject branch (`Record Safety Rejection`) was not reached. Sample 13 was flagged by the code check but still sent to the model, because sample runs always call it.
+- Execution 33 preceded table insertion and the current sample-only simplification. The extraction and scoring logic remains unchanged; the new export has not been rerun in n8n. Verify Records insertion with a fresh run.
+- Gmail, live-only storage, persistent duplicate lookup and the live rejection branch have been removed from the current assessment demo. Sample 13 is still flagged but classified deliberately for benchmark scoring.
 - One run per email. Model variability was not measured.
 - The 20 samples were written alongside the rules, so this is a demonstration, not an independent accuracy study.

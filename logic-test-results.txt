@@ -46,3 +46,13 @@ PASS Both finalized branches connect to Save All Results
 PASS All connection targets exist
 PASS No credential bindings and inactive public export
 6/6 passed. The latest export uses four result columns. No new model or storage execution performed.
+
+Sample-only simplification — static workflow checks (not live n8n execution)
+PASS Eight unique nodes and only one manual trigger
+PASS No Gmail or live-only nodes
+PASS All connection targets exist
+PASS Fixtures, classification prompt, normalization, validation and scoring unchanged
+PASS Both evaluation and table insertion receive all finalized sample items
+PASS Four required fields mapped
+PASS Inactive export without credential bindings
+7/7 passed. No fresh model benchmark or table write performed. Earlier checks above describe historical exports.

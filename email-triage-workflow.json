@@ -1,5 +1,5 @@
 {
-  "name": "Email Triage V2 - Hybrid AI and Safety",
+  "name": "AI Email Triage - Sample Email Assessment",
   "nodes": [
     {
       "parameters": {},
@@ -8,8 +8,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -464,
-        80
+        0,
+        0
       ]
     },
     {
@@ -21,36 +21,9 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -224,
-        80
+        240,
+        0
       ]
-    },
-    {
-      "parameters": {
-        "pollTimes": {
-          "item": [
-            {
-              "mode": "everyMinute"
-            }
-          ]
-        },
-        "simple": false,
-        "filters": {
-          "q": "label:triage-demo in:inbox",
-          "readStatus": "unread"
-        },
-        "options": {}
-      },
-      "id": "04c2f092-fc77-4fed-8ba7-cee45177b93f",
-      "name": "New Email",
-      "type": "n8n-nodes-base.gmailTrigger",
-      "typeVersion": 1.4,
-      "position": [
-        -224,
-        384
-      ],
-      "notesInFlow": true,
-      "notes": "Select your Gmail credential. Create and apply triage-demo label only to approved test messages. Leave unpublished until tested."
     },
     {
       "parameters": {
@@ -61,42 +34,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        32,
-        288
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "condition-4",
-              "leftValue": "={{ $json.run_model }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "713d38a6-7bb4-463f-8d5c-2ef3fef881e9",
-      "name": "Safe To Classify?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        288,
-        288
+        480,
+        0
       ]
     },
     {
@@ -113,8 +52,8 @@
       "type": "@n8n/n8n-nodes-langchain.informationExtractor",
       "typeVersion": 1.2,
       "position": [
-        544,
-        160
+        720,
+        0
       ],
       "notesInFlow": true,
       "onError": "continueRegularOutput",
@@ -135,8 +74,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        544,
-        384
+        720,
+        240
       ],
       "notes": "Select your existing Gateway/OpenAI credential; choose a compatible model if the configured one is unavailable."
     },
@@ -150,56 +89,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        832,
-        160
-      ]
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "function finalize(source,model,called){\n const reasons=[...source.pre_reasons];\n const kinds=[\"Incident\",\"Access\",\"Billing\",\"Feature\",\"Information\",\"Ambiguous\"];\n const priorities=[\"High\",\"Normal\",\"Low\"];\n let request_type=\"\",urgency=\"\";\n const valid=called&&model&&typeof model===\"object\"&&kinds.includes(model.request_type)&&priorities.includes(model.urgency)&&Object.keys(model).every(k=>[\"request_type\",\"urgency\"].includes(k));\n if(valid){request_type=model.request_type;urgency=model.urgency;if(request_type===\"Ambiguous\")reasons.push(\"ambiguous request\");}\n else if(called)reasons.push(\"invalid or failed model output\");\n else reasons.push(\"model skipped by safety gate\");\n const decision=source.duplicate?\"Duplicate\":reasons.length?\"Review\":\"Candidate\";\n return {message_id:source.message_id,sender:source.sender,company:source.company,subject:source.subject,fingerprint:source.fingerprint,request_type,urgency,decision,reason:reasons.join(\"; \"),test_mode:source.test_mode,sample:source.sample,expected:source.expected,business_expected:source.business_expected,model_called:called,model_valid:!!valid};\n}\nreturn {json:finalize($json,null,false)};"
-      },
-      "id": "9b9ba6b8-d3da-4dff-9291-93b9fa620271",
-      "name": "Record Safety Rejection",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        544,
-        592
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "condition-9",
-              "leftValue": "={{ $json.test_mode }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "b1c9d8f2-5604-4d22-b2b8-54a554fbe661",
-      "name": "Synthetic Test?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1072,
-        160
+        1000,
+        0
       ]
     },
     {
@@ -211,174 +102,9 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1328,
-        -32
+        1280,
+        -144
       ]
-    },
-    {
-      "parameters": {
-        "jsCode": "// Keep discarded rows visible in upstream execution results. Explicitly link surviving items.\nreturn $input.all().flatMap((item,i)=>item.json.decision!=='Duplicate'&&item.json.message_id&&item.json.fingerprint?[{json:item.json,pairedItem:{item:i}}]:[]);"
-      },
-      "id": "95549602-d1b6-4fb3-80ee-fafbdb63b5b0",
-      "name": "Filter Duplicate Or Missing Key",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1440,
-        336
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "rowNotExists",
-        "dataTableId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "SELECT_EMAIL_TRIAGE_V2_TABLE_ID"
-        },
-        "filters": {
-          "conditions": [
-            {
-              "keyName": "message_id",
-              "keyValue": "={{ $json.message_id }}"
-            },
-            {
-              "keyName": "fingerprint",
-              "keyValue": "={{ $json.fingerprint }}"
-            }
-          ]
-        }
-      },
-      "id": "e2bdb4cd-cc79-4a15-ba1f-c535e2a7689e",
-      "name": "Skip Existing Rows",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        1696,
-        336
-      ],
-      "notesInFlow": true,
-      "notes": "Select the SAME table here and in Save Triage Row. OR match ID or SHA-256. Lookup and insert are not atomic."
-    },
-    {
-      "parameters": {
-        "dataTableId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "SELECT_EMAIL_TRIAGE_V2_TABLE_ID"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "message_id": "={{ $json.message_id }}",
-            "sender": "={{ $json.sender }}",
-            "company": "={{ $json.company }}",
-            "subject": "={{ $json.subject }}",
-            "fingerprint": "={{ $json.fingerprint }}",
-            "request_type": "={{ $json.request_type }}",
-            "urgency": "={{ $json.urgency }}",
-            "decision": "={{ $json.decision }}",
-            "reason": "={{ $json.reason }}"
-          },
-          "matchingColumns": [],
-          "schema": [
-            {
-              "id": "message_id",
-              "displayName": "message_id",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "sender",
-              "displayName": "sender",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "company",
-              "displayName": "company",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "subject",
-              "displayName": "subject",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "fingerprint",
-              "displayName": "fingerprint",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "request_type",
-              "displayName": "request_type",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "urgency",
-              "displayName": "urgency",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "decision",
-              "displayName": "decision",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "reason",
-              "displayName": "reason",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "id": "ff7518ef-ea48-4b34-a481-8828096a2e44",
-      "name": "Save Triage Row",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        1968,
-        336
-      ],
-      "notesInFlow": true,
-      "notes": "Candidate = proposed record, not authorization to create a ticket. Review rows are quarantined by status."
     },
     {
       "parameters": {
@@ -448,11 +174,11 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1088,
-        -128
+        1280,
+        144
       ],
       "notesInFlow": true,
-      "notes": "Append-only Records table for the four extracted fields. Both test and live finalized rows reach this node, including repeats and safety rejections. This table is not a deduplicated ticket queue."
+      "notes": "Append all 20 sample rows to Records, including duplicate and review examples. Repeat executions append another 20 rows. This is a demonstration table, not a ticket queue."
     }
   ],
   "pinData": {},
@@ -479,40 +205,11 @@
         ]
       ]
     },
-    "New Email": {
-      "main": [
-        [
-          {
-            "node": "Normalize Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Normalize Email": {
       "main": [
         [
           {
-            "node": "Safe To Classify?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Safe To Classify?": {
-      "main": [
-        [
-          {
             "node": "Extract Request Details",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Record Safety Rejection",
             "type": "main",
             "index": 0
           }
@@ -545,68 +242,12 @@
       "main": [
         [
           {
-            "node": "Synthetic Test?",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Save All Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Synthetic Test?": {
-      "main": [
-        [
-          {
             "node": "Evaluate All 20",
             "type": "main",
             "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Filter Duplicate Or Missing Key",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Record Safety Rejection": {
-      "main": [
-        [
-          {
-            "node": "Filter Duplicate Or Missing Key",
-            "type": "main",
-            "index": 0
           },
           {
             "node": "Save All Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Filter Duplicate Or Missing Key": {
-      "main": [
-        [
-          {
-            "node": "Skip Existing Rows",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Skip Existing Rows": {
-      "main": [
-        [
-          {
-            "node": "Save Triage Row",
             "type": "main",
             "index": 0
           }
