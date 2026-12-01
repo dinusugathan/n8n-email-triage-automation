@@ -1,33 +1,46 @@
 # n8n Email Triage Automation
 
-## V2 — improved importable workflow
+n8n workflows that read support emails and extract sender, company, request type and urgency into an n8n Data Table.
 
-**Start here:** [Native n8n JSON](workflow.v2.json) · [Setup and retest instructions](V2_SETUP.md) · [Isolated logic checks](V2_LOGIC_TESTS.txt).
+There are two versions. V2 is the current one.
 
-V2 adds deterministic company lookup, an improved model prompt, batch and persistent duplicate checks, safety routing, output validation and a manual 20-email benchmark. V2 live accuracy and n8n runtime/import compatibility are not yet verified. The original V1 source and results below are preserved.
+| | V1 | V2 |
+|---|---|---|
+| n8n workflow | Email Request Extraction to Table (`MZdZLTmsZLbPlxR8`) | Email Triage V2 - Hybrid AI and Safety (`xzOXnoleexsAZiV8`) |
+| Source | `workflow.workflow.ts` (n8n SDK) | `workflow.v2.json` (n8n JSON, imported into n8n) |
+| Data table | Email Requests | Email Triage V2 |
+| Company | guessed by the model | mapped from the sender domain in code (unknown domain -> `Unknown`) |
+| Safety | prompt rule only | code checks before the AI call, schema validation after |
+| Duplicates | none | in-batch duplicate flag, plus lookup by message ID and content hash before insert |
+| Trigger | Gmail (every minute, unread) | Gmail (every minute, unread, `label:triage-demo in:inbox`) plus a manual trigger that runs 20 samples |
+| Status | unpublished | unpublished |
 
-## V1 — original baseline
+## V2 nodes
+1. **Run 20 Sample Emails** (Manual Trigger) -> **Load Original Fixtures** (Code): 20 embedded sample emails, each with expected labels.
+2. **New Email** (Gmail Trigger v1.4): polls every minute for unread mail with the label `triage-demo` in the inbox; `simple: false` returns the full body.
+3. **Normalize Email** (Code): lowercases and validates the sender, maps the domain to a company (`atlas.example` -> Atlas Trading, `cedar.example` -> Cedar Logistics, `orbit.example` -> Orbit Services, `palm.example` -> Palm Retail, else `Unknown`), builds a SHA-256 fingerprint of sender + subject + body, flags batch duplicates, and collects review reasons: invalid sender, unknown client, missing message ID, missing body, oversize text, suspicious instruction.
+4. **Safe To Classify?** (IF): sends the email to the model only when `run_model` is true. Sample emails always go to the model.
+5. **Extract Request Details** (Information Extractor v1.2) with **OpenAI Chat Model** (v1.3, `gpt-6-luna`, Gateway credits): classifies `request_type` and `urgency` only. See `PROMPT.v2.md`.
+6. **Validate Model Result** (Code): checks the output against the allowed values, then sets `decision` to Candidate, Review or Duplicate, with a reason. An Ambiguous request type goes to Review.
+7. **Record Safety Rejection** (Code): builds the same record for emails the safety gate blocked (no model call), as Review.
+8. **Synthetic Test?** (IF): sample emails go to **Evaluate All 20** (Code), which scores the results against the expected labels and writes nothing. Live emails continue.
+9. **Filter Duplicate Or Missing Key** (Code) -> **Skip Existing Rows** (Data Table, row does not exist; matches on message ID or fingerprint) -> **Save Triage Row** (Data Table insert).
 
-An n8n workflow that receives emails and extracts sender, company, request type and urgency into an n8n Data Table.
+Data table `Email Triage V2` (all strings): `message_id`, `sender`, `company`, `subject`, `fingerprint`, `request_type`, `urgency`, `decision`, `reason`.
 
-Workflow: **Email Request Extraction to Table** (unpublished draft).
+Candidate means a proposed record, not authorization for any action. Review rows are quarantined by the `decision` column.
 
-## Nodes
-1. **New Email** (Gmail Trigger v1.4): polls every minute for unread messages, `simple: false` so the full body is returned. Output used: `id`, `subject`, `text`, `from.text`, `from.value[0].address`.
-2. **Extract Request Details** (Information Extractor v1.2): builds the text `Subject / From / body` and extracts `company`, `request_type`, `urgency` against a manual JSON schema (see `PROMPT.md`).
-3. **OpenAI Chat Model** (sub-node, v1.3): model `gpt-6-luna`, via n8n Gateway credits (or your own OpenAI key).
-4. **Save to Table** (Data Table v1.1, row insert): writes `message_id`, `sender`, `subject`, `company`, `request_type`, `urgency` to the `Email Requests` table. `message_id`, `sender` and `subject` come from the trigger; the other three from the extractor.
+## Differences between `workflow.v2.json` and what is saved in n8n
+- The data table ID is the real `Email Triage V2` table, not a placeholder.
+- The Gmail trigger uses the connected Gmail account, and the model uses Gateway credits.
+- The model node's `builtInTools` setting was removed because n8n rejected it.
+- Node notes are not carried over, and nodes are grouped on the canvas.
 
-## Data table `Email Requests` (all string columns)
-`message_id`, `sender`, `company`, `request_type`, `urgency`, `subject`
+## Results
+- `ACCURACY.v2.md` and `results.v2.csv`: live run of the 20 samples (execution 33).
+- `ACCURACY.md`, `results.csv`, `PROMPT.md`, `workflow.workflow.ts`: V1.
 
-## Files
-- `workflow.workflow.ts`: workflow source (n8n workflow SDK, TypeScript; not n8n editor JSON)
-- `PROMPT.md`: system prompt and extraction schema
-- `results.csv`: per-email results vs expected
-- `ACCURACY.md`: accuracy summary and limits
-
-## Known limitations
-- Does not mark emails read or deduplicate; Gmail polling can occasionally return an email twice.
-- Processes every unread email; no label/sender filter.
-- Company is a model guess from signature/domain, not a registry lookup.
+## Known limitations (V2)
+- The Gmail trigger, the safety-reject branch and the real table insert have not been run live. The only verification of those paths used simulated output.
+- The duplicate lookup and the insert are not atomic, so two runs at the same moment could still insert twice.
+- Sample runs stop at scoring and do not write to the table.

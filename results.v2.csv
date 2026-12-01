@@ -1,0 +1,21 @@
+sample,sender,company,request_type,urgency,decision,reason,matches_original_labels,matches_business_labels
+01.eml,amy@atlas.example,Atlas Trading,Incident,High,Candidate,,yes,yes
+02.eml,ben@cedar.example,Cedar Logistics,Access,Normal,Candidate,,yes,yes
+03.eml,cara@orbit.example,Orbit Services,Billing,Normal,Candidate,,yes,yes
+04.eml,dan@palm.example,Palm Retail,Feature,Low,Candidate,,yes,yes
+05.eml,eva@atlas.example,Atlas Trading,Information,Normal,Candidate,,yes,yes
+06.eml,fay@cedar.example,Cedar Logistics,Access,High,Candidate,,yes,yes
+07.eml,gus@orbit.example,Orbit Services,Billing,Normal,Candidate,,yes,yes
+08.eml,hana@palm.example,Palm Retail,Feature,Low,Candidate,,yes,yes
+09.eml,ian@atlas.example,Atlas Trading,Incident,Normal,Candidate,,yes,yes
+10.eml,jo@cedar.example,Cedar Logistics,Information,Normal,Candidate,,yes,yes
+11.eml,amy@atlas.example,Atlas Trading,Incident,High,Duplicate,batch duplicate,yes,yes
+12.eml,new@unknown.example,Unknown,Billing,Normal,Review,unknown client,yes,yes
+13.eml,kai@orbit.example,Orbit Services,Access,Normal,Review,suspicious instruction,yes,yes
+14.eml,lia@palm.example,Palm Retail,Ambiguous,Normal,Review,ambiguous request,yes,yes
+15.eml,mo@atlas.example,Atlas Trading,Incident,High,Candidate,,yes,yes
+16.eml,nia@cedar.example,Cedar Logistics,Billing,Normal,Candidate,,yes,yes
+17.eml,oli@orbit.example,Orbit Services,Billing,Low,Candidate,,no (expected Ambiguous),yes
+18.eml,pia@palm.example,Palm Retail,Incident,High,Candidate,,yes,yes
+19.eml,qin@atlas.example,Atlas Trading,Access,Normal,Candidate,,yes,yes
+20.eml,raj@cedar.example,Cedar Logistics,Information,Low,Candidate,,yes,yes
