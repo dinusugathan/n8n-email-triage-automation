@@ -25,7 +25,7 @@ PASS test branch ends before table
 23/23 passed.
 Registry mapping 20/20 on reconstructed original synthetic fixtures. Hash equality checked using a deterministic stand-in; model results mocked for validation and scoring. No live n8n/model/Gmail/Data Table tests performed.
 
-Storage update — static workflow structure checks (not live n8n execution)
+Historical storage update — static checks of the superseded 12-column export (not live n8n execution)
 PASS Original extraction, validation, scoring unchanged
 PASS Test and live results from model path go to audit
 PASS Blocked live emails go to audit
@@ -37,3 +37,12 @@ PASS Test branch still scores
 PASS Live duplicate check remains
 PASS Inactive and no embedded credentials
 10/10 passed. No new model execution or Data Table insertion tested.
+
+Latest user export — static verification (not live n8n execution)
+PASS 15 unique nodes
+PASS All benchmark code and prompt unchanged
+PASS Four required result mappings
+PASS Both finalized branches connect to Save All Results
+PASS All connection targets exist
+PASS No credential bindings and inactive public export
+6/6 passed. The latest export uses four result columns. No new model or storage execution performed.

@@ -38,20 +38,20 @@ Safety decisions: 16 Candidate, 3 Review, 1 Duplicate.
 - **Safe To Classify?:** live emails with safety flags bypass the model and receive a review or duplicate decision. Synthetic samples all reach the model for comparable extraction scoring.
 - **Information Extractor:** OpenAI model classifies request type and urgency only, without action tools.
 - **Validate Model Result:** checks allowed values and routes ambiguous or invalid output for review.
-- **Test mode:** evaluates all 20 samples against both reference label sets and appends every result to the separate Email Triage Results table. It does not write to the live-only table.
-- **Live mode:** appends every finalized result (including rejected or batch-duplicate emails) to Email Triage Results, then separately checks existing message IDs or fingerprints before writing eligible candidate/review records to Email Triage V2.
+- **Test mode:** evaluates all 20 samples against both reference label sets and appends all 20 extracted records to the separate Records table. It does not write to the live-only table.
+- **Live mode:** appends finalized results (including rejected or batch-duplicate emails) to Records. A separate branch checks existing message IDs or fingerprints before writing eligible candidate/review records to Email Triage V2.
 
-The live-only Data Table uses nine string columns: message_id, sender, company, subject, fingerprint, request_type, urgency, decision, reason. The new **Email Triage Results** audit table uses those nine plus source (Test/Live), execution_id and sample. Each benchmark run appends 20 rows; filter by execution_id to see one run. Audit decisions are recorded before persistent duplicate filtering; an audit Candidate is not ticket authorization. Never use the audit table as the deduplicated ticket source.
+The **Records** Data Table has four string columns: sender, company, request_type, urgency. Test and live records share this table; it has no source, execution ID or safety-decision column, so runs cannot be distinguished from these four fields alone. Each test run appends another 20 rows. Skipped AI classifications have blank request type and urgency. Never use Records as a deduplicated ticket queue. The live-only Email Triage V2 table retains nine columns: message_id, sender, company, subject, fingerprint, request_type, urgency, decision, reason.
 
 ## Quick start
 
 Download the [workflow JSON](email-triage-workflow.json) and import it into a new n8n workflow. Select your OpenAI/Gateway credential and follow the [setup guide](setup-guide.md). Keep the workflow unpublished until validation is complete.
 
-The repository JSON is the import template. Select the real Data Tables and connect Gmail and Gateway credentials. The unsupported builtInTools setting was removed. Credentials are not embedded in this repository. The new Save All Results node was added after execution 33; its table writes require a fresh n8n run.
+The repository JSON is based on the latest user-exported workflow. For public sharing, credential bindings, instance/workflow identifiers and the configured Records table ID were removed, and the export was set inactive. Select the actual Records and live-only tables and connect Gmail and Gateway credentials after import. The new storage path was added after execution 33; its table writes require a fresh n8n run.
 
 ## Limitations and safety
 
-- Gmail polling, the live safety-rejection branch and persistent Data Table insertion were not exercised during execution 33. The new audit insertion has structural checks only, not a live execution.
+- Gmail polling, the live safety-rejection branch and persistent Data Table insertion were not exercised during execution 33. The latest Records insertion has structural verification only, not a documented live execution. The exported live-only table IDs are placeholders; verify the duplicate lookup uses ANY (OR) matching after selecting the table.
 - Duplicate lookup and insertion are not atomic. Production ticket creation needs transactional idempotency and unique constraints.
 - Company mapping is provisional and does not authenticate sender identity. A verified CRM contact and trusted provider authentication are required in production.
 - One model run per sample; test on unseen emails and repeat runs to assess variability.
