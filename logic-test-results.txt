@@ -67,3 +67,14 @@ PASS Lookup and insertion share a separate table
 PASS Nine deduplicated fields mapped
 PASS No embedded credential bindings; inactive
 8/8 passed. Expected empty-table first run: 20 extraction rows, 19 unique rows. Expected sequential repeat: 20 more extraction rows, zero more unique rows. No actual storage or repeat execution performed.
+
+Single-table sample workflow — static checks (not live n8n execution)
+PASS 10 unique nodes; manual trigger only
+PASS All retained node parameters unchanged
+PASS Only evaluation and filtered storage branches
+PASS Only one insert node
+PASS Persistent duplicate lookup uses OR and same table
+PASS Every connection target exists
+PASS All nine fields retained
+PASS Inactive, no embedded credentials
+8/8 passed. All 20 samples remain in evaluation; expected first-run storage: 19 unique rows, sequential repeat: zero additional rows. No new model or storage execution performed.

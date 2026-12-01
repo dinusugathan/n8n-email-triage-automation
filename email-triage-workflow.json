@@ -108,80 +108,6 @@
     },
     {
       "parameters": {
-        "dataTableId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "SELECT_RECORDS_TABLE_ID"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "sender": "={{ $json.sender }}",
-            "company": "={{ $json.company }}",
-            "request_type": "={{ $json.request_type }}",
-            "urgency": "={{ $json.urgency }}"
-          },
-          "matchingColumns": [],
-          "schema": [
-            {
-              "id": "sender",
-              "displayName": "sender",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": false
-            },
-            {
-              "id": "company",
-              "displayName": "company",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": false
-            },
-            {
-              "id": "request_type",
-              "displayName": "request_type",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": false
-            },
-            {
-              "id": "urgency",
-              "displayName": "urgency",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "readOnly": false,
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "id": "dd68751c-6aca-4b2c-a23d-2fcada212502",
-      "name": "Save All Results",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        1280,
-        144
-      ],
-      "notesInFlow": true,
-      "notes": "Append all 20 sample rows to Records, including duplicate and review examples. Repeat executions append another 20 rows. This is a demonstration table, not a ticket queue."
-    },
-    {
-      "parameters": {
         "jsCode": "// Keep discarded rows visible in upstream execution results. Explicitly link surviving items.\nreturn $input.all().flatMap((item,i)=>item.json.decision!=='Duplicate'&&item.json.message_id&&item.json.fingerprint?[{json:item.json,pairedItem:{item:i}}]:[]);"
       },
       "id": "95549602-d1b6-4fb3-80ee-fafbdb63b5b0",
@@ -190,7 +116,7 @@
       "typeVersion": 2,
       "position": [
         1280,
-        336
+        144
       ]
     },
     {
@@ -224,7 +150,7 @@
       "typeVersion": 1.1,
       "position": [
         1540,
-        336
+        144
       ],
       "notesInFlow": true,
       "notes": "Select the same Deduplicated Records table in this node and Save Triage Row. ANY (OR): match message ID or fingerprint. Lookup and insert are not atomic."
@@ -346,7 +272,7 @@
       "typeVersion": 1.1,
       "position": [
         1800,
-        336
+        144
       ],
       "notesInFlow": true,
       "notes": "Store unique Candidate/Review records with their status and reason. Review is not authorization to act. No tickets are created."
@@ -414,11 +340,6 @@
         [
           {
             "node": "Evaluate All 20",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Save All Results",
             "type": "main",
             "index": 0
           },
