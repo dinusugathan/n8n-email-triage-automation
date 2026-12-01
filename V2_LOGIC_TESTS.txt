@@ -1,0 +1,26 @@
+V2 isolated logic checks — NOT a live n8n execution
+PASS 20 fixture records
+PASS sender matches 20/20
+PASS company matches 20/20
+PASS sample 11 duplicate
+PASS sample 12 unknown
+PASS sample 13 suspicious
+PASS test classifies all
+PASS live unknown skips model
+PASS live suspicious skips model
+PASS live missing ID skips model
+PASS same content different ID duplicate
+PASS invalid category review
+PASS extra fields review
+PASS ambiguous review
+PASS safe candidate
+PASS unknown remains review
+PASS duplicate remains duplicate
+PASS scorer preserves original vs alternate labels
+PASS incomplete run detected
+PASS unique nodes
+PASS all connection references exist
+PASS inactive without embedded credentials
+PASS test branch ends before table
+23/23 passed.
+Registry mapping 20/20 on reconstructed original synthetic fixtures. Hash equality checked using a deterministic stand-in; model results mocked for validation and scoring. No live n8n/model/Gmail/Data Table tests performed.

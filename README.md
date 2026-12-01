@@ -1,5 +1,13 @@
 # n8n Email Triage Automation
 
+## V2 — improved importable workflow
+
+**Start here:** [Native n8n JSON](workflow.v2.json) · [Setup and retest instructions](V2_SETUP.md) · [Isolated logic checks](V2_LOGIC_TESTS.txt).
+
+V2 adds deterministic company lookup, an improved model prompt, batch and persistent duplicate checks, safety routing, output validation and a manual 20-email benchmark. V2 live accuracy and n8n runtime/import compatibility are not yet verified. The original V1 source and results below are preserved.
+
+## V1 — original baseline
+
 An n8n workflow that receives emails and extracts sender, company, request type and urgency into an n8n Data Table.
 
 Workflow: **Email Request Extraction to Table** (unpublished draft).
