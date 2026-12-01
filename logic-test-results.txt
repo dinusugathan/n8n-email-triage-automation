@@ -1,80 +1,8 @@
-Isolated JavaScript logic checks — NOT a live n8n execution
-PASS 20 fixture records
-PASS sender matches 20/20
-PASS company matches 20/20
-PASS sample 11 duplicate
-PASS sample 12 unknown
-PASS sample 13 suspicious
-PASS test classifies all
-PASS live unknown skips model
-PASS live suspicious skips model
-PASS live missing ID skips model
-PASS same content different ID duplicate
-PASS invalid category review
-PASS extra fields review
-PASS ambiguous review
-PASS safe candidate
-PASS unknown remains review
-PASS duplicate remains duplicate
-PASS scorer preserves original vs alternate labels
-PASS incomplete run detected
-PASS unique nodes
-PASS all connection references exist
-PASS inactive without embedded credentials
-PASS test branch ends before table
-23/23 passed.
-Registry mapping 20/20 on reconstructed original synthetic fixtures. Hash equality checked using a deterministic stand-in; model results mocked for validation and scoring. No live n8n/model/Gmail/Data Table tests performed.
-
-Historical storage update — static checks of the superseded 12-column export (not live n8n execution)
-PASS Original extraction, validation, scoring unchanged
-PASS Test and live results from model path go to audit
-PASS Blocked live emails go to audit
-PASS Audit retains all four required fields
-PASS Audit labels source and execution
-PASS Audit does not use production data table ID
-PASS Audit append only with no downstream actions
-PASS Test branch still scores
-PASS Live duplicate check remains
-PASS Inactive and no embedded credentials
-10/10 passed. No new model execution or Data Table insertion tested.
-
-Latest user export — static verification (not live n8n execution)
-PASS 15 unique nodes
-PASS All benchmark code and prompt unchanged
-PASS Four required result mappings
-PASS Both finalized branches connect to Save All Results
-PASS All connection targets exist
-PASS No credential bindings and inactive public export
-6/6 passed. The latest export uses four result columns. No new model or storage execution performed.
-
-Sample-only simplification — static workflow checks (not live n8n execution)
-PASS Eight unique nodes and only one manual trigger
-PASS No Gmail or live-only nodes
-PASS All connection targets exist
-PASS Fixtures, classification prompt, normalization, validation and scoring unchanged
-PASS Both evaluation and table insertion receive all finalized sample items
-PASS Four required fields mapped
-PASS Inactive export without credential bindings
-7/7 passed. No fresh model benchmark or table write performed. Earlier checks above describe historical exports.
-
-Restored sample-only persistent duplicate branch — static checks (not live n8n execution)
-PASS 11 unique nodes; manual trigger only
-PASS Benchmark and result-table nodes unchanged
-PASS All three independent output branches retained
-PASS All connection targets exist
-PASS Persistent lookup uses ID OR fingerprint
-PASS Lookup and insertion share a separate table
-PASS Nine deduplicated fields mapped
-PASS No embedded credential bindings; inactive
-8/8 passed. Expected empty-table first run: 20 extraction rows, 19 unique rows. Expected sequential repeat: 20 more extraction rows, zero more unique rows. No actual storage or repeat execution performed.
-
-Single-table sample workflow — static checks (not live n8n execution)
-PASS 10 unique nodes; manual trigger only
-PASS All retained node parameters unchanged
-PASS Only evaluation and filtered storage branches
-PASS Only one insert node
-PASS Persistent duplicate lookup uses OR and same table
-PASS Every connection target exists
-PASS All nine fields retained
-PASS Inactive, no embedded credentials
-8/8 passed. All 20 samples remain in evaluation; expected first-run storage: 19 unique rows, sequential repeat: zero additional rows. No new model or storage execution performed.
+Structural checks for the reconstructed repository version (not n8n runtime tests)
+PASS: 13 nodes, unique names and IDs
+PASS: all connection targets exist
+PASS: Safety Gate false routes directly to Save Blocked Email
+PASS: Google Sheets read enables Execute Once and Always Output Data
+PASS: workflow credential references removed; spreadsheet ID placeholder used
+Historical benchmark: execution 33 (see accuracy-report.md and test-results.csv).
+Pending: import, model execution, empty-sheet and sequential repeat test.

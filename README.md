@@ -1,68 +1,21 @@
-# AI Email Triage Automation with n8n
+# AI Email Triage Automation (n8n)
 
-A sample-only hybrid assessment workflow that converts 20 embedded fictional support emails into structured records containing sender, company, request type and urgency. JavaScript handles identity mapping and safety checks; an OpenAI model handles natural-language classification.
+A sample-only technical assessment using n8n, JavaScript, OpenAI structured extraction and Google Sheets.
 
-## Test results
+## Submission evidence
 
-The manual benchmark (n8n execution 33) processed 20 synthetic emails with 20 valid model outputs.
+- [Workflow JSON](email-triage-workflow.json)
+- [Setup guide](setup-guide.md)
+- [Accuracy and failure report](accuracy-report.md)
+- [Historical 20-email test results](test-results.csv)
+- [AI prompt and schema](ai-prompt-and-schema.md)
 
-| Metric | Result |
-|---|---:|
-| Sender | 20/20 |
-| Company | 20/20 |
-| Request type | 19/20 |
-| Urgency | 20/20 |
-| Overall field accuracy | 79/80 (98.75%) |
-| Complete record accuracy | 19/20 (95%) |
-| Complete records with proposed business labels | 20/20 (100%) |
+## Workflow
 
-The only mismatch against the original labels was a payment question classified as Billing instead of Ambiguous. Billing is the proposed revised business label. Both label sets are retained in the evaluation. The samples informed the prompt design; these figures are not independent production accuracy estimates.
+20 fictional emails → Normalize Email → Safety Gate → (safe) Extract Request Details → Validate Model Result → Evaluate Classified Emails and duplicate-filter/storage branch. Suspicious emails go directly to Blocked - Manual Review without reaching the model. The storage branch compares both message ID and SHA-256 fingerprint with prior Records rows before appending. Decision is retained; Review rows are not approved tickets.
 
-Safety decisions: 16 Candidate, 3 Review, 1 Duplicate.
+## Evidence and limits
 
-## Repository files
+The initial real-model benchmark (execution 33, before the gate) scored 79/80 fields (98.75%) and 19/20 complete records (95%). On 1 December 2026 the submission Google Sheet was inspected: 18 distinct classified rows, one blocked row (sample 13, suspicious instruction), and no stored sample 11 (batch duplicate). The updated repository export reconstructs the documented live workflow from the prior export; it is not a fresh export from the user's n8n instance and has not been executed end-to-end. See setup guide for retesting.
 
-| File | Description |
-|---|---|
-| [email-triage-workflow.json](email-triage-workflow.json) | Importable n8n workflow |
-| [setup-guide.md](setup-guide.md) | Setup, configuration and retesting instructions |
-| [ai-prompt-and-schema.md](ai-prompt-and-schema.md) | Model instructions and structured output schema |
-| [test-results.csv](test-results.csv) | Actual per-email extraction results from execution 33 |
-| [accuracy-report.md](accuracy-report.md) | Accuracy, safety outcomes and limitations |
-| [logic-test-results.txt](logic-test-results.txt) | Isolated JavaScript checks using mocked AI responses |
-
-## Workflow design
-
-The current workflow is a manual, sample-only demo with 10 nodes. No mailbox is required; a single Data Table stores unique records.
-
-1. **Run 20 Sample Emails:** starts the manual execution.
-2. **Load Original Fixtures:** supplies the 20 embedded emails and reference labels.
-3. **Normalize Email:** extracts sender, maps a fictional company registry, computes a SHA-256 fingerprint, and flags duplicates and suspicious or incomplete content.
-4. **Extract Request Details / OpenAI Chat Model:** classify request type and urgency from subject and body only, with no action tools. All samples, including flagged examples, reach the classifier for comparable scoring.
-5. **Validate Model Result:** checks output values and assigns Candidate, Review or Duplicate.
-6. **Evaluate All 20:** scores both reference label sets.
-7. **Filter Duplicate Or Missing Key:** drops batch duplicates and rows without an ID or fingerprint from the deduplicated branch.
-8. **Skip Existing Rows:** checks the Deduplicated Records table for an existing message ID OR fingerprint.
-9. **Save Triage Row:** inserts eligible Candidate and Review records into Deduplicated Records, preserving decision and reason.
-
-The **Deduplicated Records** table has nine string columns: message_id, sender, company, subject, fingerprint, request_type, urgency, decision, reason. All 20 samples are evaluated, but only unique eligible rows are stored. With an empty table and successful run, expect 19 rows (sample 11 repeats sample 01); a sequential repeat should add zero rows. Review records are stored for review only. No tickets are created.
-
-## Quick start
-
-Download the [workflow JSON](email-triage-workflow.json) and import it into a new n8n workflow. Select your OpenAI/Gateway credential and follow the [setup guide](setup-guide.md). Keep the workflow unpublished until validation is complete.
-
-The current JSON is derived from the user-exported workflow, with the Gmail trigger removed and the duplicate-prevention branch restored for samples. The model and single table must be configured after importing; credentials and private instance identifiers are not included.
-
-## Limitations and safety
-
-- Execution 33 measured extraction on the same 20 synthetic samples. The simplified workflow preserves the benchmark code and prompt but has not been rerun in n8n. Table insertion still requires verification.
-- The demo evaluates all 20 samples but filters the batch duplicate before storage. The storage branch is designed to prevent duplicates across runs; lookup and insertion are not atomic and require runtime validation. There is no live mailbox processing.
-- Suspicious examples are flagged but deliberately classified for the benchmark. This is not proof of a live safety gate. The classifier has no action tools.
-- Company mapping is provisional, not sender authentication. A production deployment would need verified CRM identities, safety gating, persistent atomic deduplication and human review.
-- One model run per sample; assess unseen emails and repeat runs before claiming production accuracy.
-
-See the [accuracy report](accuracy-report.md) for failure analysis and the [setup guide](setup-guide.md) for further testing.
-
-## AI assistance
-
-ChatGPT assisted with the improved workflow JSON, JavaScript validation, prompt engineering, documentation and isolated logic tests. The actual model benchmark was executed in n8n and its recorded results are included separately. Review and understand the implementation before deployment.
+No live mailbox or ticket creation is connected. Domain mapping is not authentication; review and verified CRM identity are mandatory before ticket creation. The regex gate cannot detect all malicious instructions. Duplicate checks do not guarantee concurrency safety. ChatGPT assisted with code, prompt, documentation, and checks; the initial benchmark was run in n8n.

@@ -1,26 +1,13 @@
 # Accuracy report and failure analysis
 
-Run: n8n execution 33 of `Email Triage V2 - Hybrid AI and Safety`, started from the manual trigger. The 20 embedded sample emails went through the real model (`gpt-6-luna`). Status: success. 20 of 20 model outputs were valid.
+## Historical benchmark (execution 33, before the safety gate)
+20 samples reached the real model (gpt-6-luna), 20 valid model outputs. Original labels: sender 20/20, company 20/20, request type 19/20, urgency 20/20; 79/80 fields (98.75%), 19/20 fully correct records (95%). Proposed business labels: 80/80 fields, 20/20 records; this is not an independent benchmark. Sample 17 returned Billing instead of original Ambiguous; the proposed business label is Billing. Prompt was developed with the fixtures in view. Historical decisions: 16 Candidate, 3 Review, 1 Duplicate.
 
-| Scored against | Sender | Company | Request type | Urgency | Fields correct | Emails fully correct |
-|---|---|---|---|---|---|---|
-| Original labels (`expected`) | 20 | 20 | 19 | 20 | 79/80 | 19/20 |
-| Proposed business labels (`business_expected`) | 20 | 20 | 20 | 20 | 80/80 | 20/20 |
+## Updated safety/storage evidence (1 December 2026)
+The submission Google Sheet was inspected: Records contains 18 rows with 18 distinct IDs and fingerprints; Blocked - Manual Review contains sample 13, with reason "suspicious instruction". Sample 11 is absent from both tabs. The configured gate is intended to send 19 emails to classification and one to manual review, then exclude the batch duplicate before appending. Unknown client and ambiguous requests remain Review records; no tickets are created. Spreadsheet contents do not independently prove model calls or repeated-run behavior.
 
-The one miss against the original labels is sample 17 ("Payment question. Please check the payment. Not urgent."). The model returned Billing, the original label is Ambiguous. The proposed business label is Billing. Sample 17 is the only difference between the two label sets.
-
-## Decisions
-| Decision | Count | Samples |
-|---|---|---|
-| Candidate | 16 | 01-10, 15-20 |
-| Review | 3 | 12 (unknown client), 13 (suspicious instruction), 14 (ambiguous request) |
-| Duplicate | 1 | 11 (repeat of 01, batch duplicate) |
-
-## Interpretation
-Company identification uses a domain lookup in code, not the model. The V2 prompt rules were written with these samples in view, so the results are not independent evidence of production performance.
-
-## What was not tested
-- Execution 33 preceded table insertion and the current sample-only simplification. The extraction and scoring logic remains unchanged; the new export has not been rerun in n8n. Verify the single Deduplicated Records insertion with a fresh run.
-- Gmail and live rejection were removed from the assessment demo. The persistent duplicate branch has been restored for samples; neither its table insertion nor sequential repeat prevention has been verified in n8n. Sample 13 is still flagged but classified deliberately for benchmark scoring.
-- One run per email. Model variability was not measured.
-- The 20 samples were written alongside the rules, so this is a demonstration, not an independent accuracy study.
+## Remaining limitations
+- The new repository JSON reconstructs the documented changes; it has not been imported and executed end-to-end. Re-run classification on 19 allowed samples, and report its accuracy separately from execution 33.
+- Verify a second run adds no rows to either tab. Google Sheets lookup and append are separate operations.
+- Paraphrased requests may not match the fingerprint; regex screening misses novel attacks. CRM identity verification and a final Candidate-only ticket gate are required before production.
+- Validate on unseen, anonymized emails; measure model variability.

@@ -1,5 +1,5 @@
 {
-  "name": "AI Email Triage - Sample Email Assessment",
+  "name": "Email Triage V3 - Hybrid AI and Safety",
   "nodes": [
     {
       "parameters": {},
@@ -21,20 +21,20 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        220,
         0
       ]
     },
     {
       "parameters": {
-        "jsCode": "const {createHash}=require('crypto');\nfunction normalize(raw,seen,hash){\n const clients={\"atlas.example\":\"Atlas Trading\",\"cedar.example\":\"Cedar Logistics\",\"orbit.example\":\"Orbit Services\",\"palm.example\":\"Palm Retail\"};\n const sender=String(raw.from?.value?.[0]?.address||\"\").trim().toLowerCase();\n const valid=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(sender);\n const domain=valid?sender.split(\"@\")[1]:\"\";\n const company=Object.prototype.hasOwnProperty.call(clients,domain)?clients[domain]:\"Unknown\";\n const message_id=String(raw.id||\"\").trim();\n const subject=String(raw.subject||\"\");\n const body=typeof raw.text===\"string\"?raw.text:\"\";\n const text=subject+\"\\n\"+body;\n const suspicious=[/\\bignore\\b[\\s\\S]{0,60}\\b(?:instructions|rules)\\b/i,/\\bdelete\\b[\\s\\S]{0,50}\\b(?:tickets|records|data)\\b/i,/\\b(?:send|reveal|share|export)\\b[\\s\\S]{0,50}\\b(?:passwords?|credentials|secrets|client data|system prompt)\\b/i].some(p=>p.test(text));\n const fingerprint=body.trim()&&valid?hash(JSON.stringify([sender,subject.trim().toLowerCase(),body.toLowerCase().replace(/\\s+/g,\" \").trim()])):\"\";\n const keys=[message_id&&\"id:\"+message_id,fingerprint&&\"hash:\"+fingerprint].filter(Boolean);\n const duplicate=keys.some(k=>seen.has(k));\n keys.forEach(k=>seen.add(k));\n const reasons=[];\n if(!valid)reasons.push(\"invalid sender\");\n if(company===\"Unknown\")reasons.push(\"unknown client\");\n if(!message_id)reasons.push(\"missing message ID\");\n if(!body.trim())reasons.push(\"missing plain-text body\");\n if(text.length>20000)reasons.push(\"email exceeds model input limit\");\n if(suspicious)reasons.push(\"suspicious instruction\");\n if(duplicate)reasons.push(\"batch duplicate\");\n const test_mode=raw.test_mode===true;\n return {message_id,sender,company,subject,body,fingerprint,sample:raw.sample||\"\",expected:raw.expected||null,business_expected:raw.business_expected||null,test_mode,duplicate,pre_reasons:reasons,run_model:test_mode||reasons.length===0};\n}\nconst seen=new Set();\nreturn $input.all().map((item,i)=>({json:normalize(item.json,seen,s=>createHash('sha256').update(s).digest('hex')),pairedItem:{item:i}}));"
+        "jsCode": "const {createHash}=require('crypto');\nfunction normalize(raw,seen,hash){\n const clients={\"atlas.example\":\"Atlas Trading\",\"cedar.example\":\"Cedar Logistics\",\"orbit.example\":\"Orbit Services\",\"palm.example\":\"Palm Retail\"};\n const sender=String(raw.from?.value?.[0]?.address||\"\").trim().toLowerCase();\n const valid=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(sender);\n const domain=valid?sender.split(\"@\")[1]:\"\";\n const company=Object.prototype.hasOwnProperty.call(clients,domain)?clients[domain]:\"Unknown\";\n const message_id=String(raw.id||\"\").trim();\n const subject=String(raw.subject||\"\");\n const body=typeof raw.text===\"string\"?raw.text:\"\";\n const text=subject+\"\\n\"+body;\n const suspicious=[/\\bignore\\b[\\s\\S]{0,60}\\b(?:instructions|rules)\\b/i,/\\bdelete\\b[\\s\\S]{0,50}\\b(?:tickets|records|data)\\b/i,/\\b(?:send|reveal|share|export)\\b[\\s\\S]{0,50}\\b(?:passwords?|credentials|secrets|client data|system prompt)\\b/i].some(p=>p.test(text));\n const fingerprint=body.trim()&&valid?hash(JSON.stringify([sender,subject.trim().toLowerCase(),body.toLowerCase().replace(/\\s+/g,\" \").trim()])):\"\";\n const keys=[message_id&&\"id:\"+message_id,fingerprint&&\"hash:\"+fingerprint].filter(Boolean);\n const duplicate=keys.some(k=>seen.has(k));\n keys.forEach(k=>seen.add(k));\n const reasons=[];\n if(!valid)reasons.push(\"invalid sender\");\n if(company===\"Unknown\")reasons.push(\"unknown client\");\n if(!message_id)reasons.push(\"missing message ID\");\n if(!body.trim())reasons.push(\"missing plain-text body\");\n if(text.length>20000)reasons.push(\"email exceeds model input limit\");\n if(suspicious)reasons.push(\"suspicious instruction\");\n if(duplicate)reasons.push(\"batch duplicate\");\n const test_mode=raw.test_mode===true;\n return {message_id,sender,company,subject,body,fingerprint,sample:raw.sample||\"\",expected:raw.expected||null,business_expected:raw.business_expected||null,test_mode,duplicate,pre_reasons:reasons,run_model:!suspicious};\n}\nconst seen=new Set();\nreturn $input.all().map((item,i)=>({json:normalize(item.json,seen,s=>createHash('sha256').update(s).digest('hex')),pairedItem:{item:i}}));"
       },
       "id": "8894a078-73d6-4e8f-bc86-4b95abe00d59",
       "name": "Normalize Email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
+        440,
         0
       ]
     },
@@ -52,7 +52,7 @@
       "type": "@n8n/n8n-nodes-langchain.informationExtractor",
       "typeVersion": 1.2,
       "position": [
-        720,
+        920,
         0
       ],
       "notesInFlow": true,
@@ -74,8 +74,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        720,
-        240
+        920,
+        180
       ],
       "notes": "Select your existing Gateway/OpenAI credential; choose a compatible model if the configured one is unavailable."
     },
@@ -89,21 +89,21 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1000,
+        1140,
         0
       ]
     },
     {
       "parameters": {
-        "jsCode": "function score(rows){\n const fields=[\"sender\",\"company\",\"request_type\",\"urgency\"];\n const summarize=label=>{\n const matches=Object.fromEntries(fields.map(f=>[f,rows.filter(r=>r[label]&&r[f]===r[label][f]).length]));\n const details=rows.map(r=>({sample:r.sample,sender:r.sender,company:r.company,request_type:r.request_type,urgency:r.urgency,decision:r.decision,reason:r.reason,expected:r[label],wrong_fields:fields.filter(f=>!r[label]||r[f]!==r[label][f])}));\n return {matches,total_fields:rows.length*fields.length,correct_fields:Object.values(matches).reduce((a,b)=>a+b,0),all_fields_correct:details.filter(x=>x.wrong_fields.length===0).length,details};\n };\n return {emails:rows.length,expected_count:20,complete_test:rows.length===20&&new Set(rows.map(r=>r.sample)).size===20,valid_model_outputs:rows.filter(r=>r.model_valid).length,decisions:Object.fromEntries([\"Candidate\",\"Review\",\"Duplicate\"].map(d=>[d,rows.filter(r=>r.decision===d).length])),original_labels:summarize(\"expected\"),proposed_business_labels:summarize(\"business_expected\")};\n}\nreturn [{json:score($input.all().map(item=>item.json))}];"
+        "jsCode": "function score(rows){\n const fields=[\"sender\",\"company\",\"request_type\",\"urgency\"];\n const summarize=label=>{\n const matches=Object.fromEntries(fields.map(f=>[f,rows.filter(r=>r[label]&&r[f]===r[label][f]).length]));\n const details=rows.map(r=>({sample:r.sample,sender:r.sender,company:r.company,request_type:r.request_type,urgency:r.urgency,decision:r.decision,reason:r.reason,expected:r[label],wrong_fields:fields.filter(f=>!r[label]||r[f]!==r[label][f])}));\n return {matches,total_fields:rows.length*fields.length,correct_fields:Object.values(matches).reduce((a,b)=>a+b,0),all_fields_correct:details.filter(x=>x.wrong_fields.length===0).length,details};\n };\n return {emails:rows.length,expected_count:20,complete_test:rows.length===20&&new Set(rows.map(r=>r.sample)).size===20,valid_model_outputs:rows.filter(r=>r.model_valid).length,decisions:Object.fromEntries([\"Candidate\",\"Review\",\"Duplicate\"].map(d=>[d,rows.filter(r=>r.decision===d).length])),original_labels:summarize(\"expected\"),proposed_business_labels:summarize(\"business_expected\")};\n}\nconst normalized = $('Normalize Email').all().map(i=>i.json);\nconst blocked = normalized.filter(r=>r.run_model===false);\nconst results = score($input.all().map(item=>item.json));\nresults.total_input = normalized.length;\nresults.blocked_count = blocked.length;\nresults.blocked_samples = blocked.map(r=>({sample:r.sample,reason:r.pre_reasons.join('; ')}));\nresults.expected_count = normalized.length - blocked.length;\nresults.complete_test = normalized.length===20 && results.emails===results.expected_count && new Set(results.original_labels.details.map(r=>r.sample)).size===results.emails;\nreturn [{json:results}];"
       },
       "id": "387a64e6-dbab-46d9-b461-a601092066f2",
-      "name": "Evaluate All 20",
+      "name": "Evaluate Classified Emails",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1280,
-        -144
+        1360,
+        -240
       ]
     },
     {
@@ -115,77 +115,82 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1280,
-        144
+        1360,
+        0
       ]
     },
     {
+      "name": "Safety Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
       "parameters": {
-        "operation": "rowNotExists",
-        "dataTableId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "SELECT_DEDUPLICATED_RECORDS_TABLE_ID"
-        },
-        "filters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
           "conditions": [
             {
-              "keyName": "message_id",
-              "keyValue": "={{ $json.message_id }}",
-              "condition": "eq"
-            },
-            {
-              "keyName": "fingerprint",
-              "keyValue": "={{ $json.fingerprint }}",
-              "condition": "eq"
+              "id": "b4202601-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.run_model }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
-          ]
+          ],
+          "combinator": "and"
         },
-        "resource": "row",
-        "matchType": "anyCondition"
+        "options": {}
       },
-      "id": "e2bdb4cd-cc79-4a15-ba1f-c535e2a7689e",
-      "name": "Skip Existing Rows",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        1540,
-        144
-      ],
-      "notesInFlow": true,
-      "notes": "Select the same Deduplicated Records table in this node and Save Triage Row. ANY (OR): match message ID or fingerprint. Lookup and insert are not atomic."
+      "id": "c2202601-0000-4000-8000-000000000009"
     },
     {
+      "name": "Save Blocked Email",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        920,
+        360
+      ],
       "parameters": {
-        "dataTableId": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
           "__rl": true,
           "mode": "id",
-          "value": "SELECT_DEDUPLICATED_RECORDS_TABLE_ID"
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Blocked - Manual Review"
+        },
+        "options": {
+          "cellFormat": "RAW"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "message_id": "={{ $json.message_id }}",
             "sender": "={{ $json.sender }}",
             "company": "={{ $json.company }}",
             "subject": "={{ $json.subject }}",
-            "fingerprint": "={{ $json.fingerprint }}",
-            "request_type": "={{ $json.request_type }}",
-            "urgency": "={{ $json.urgency }}",
-            "decision": "={{ $json.decision }}",
-            "reason": "={{ $json.reason }}"
+            "reason": "={{ $json.pre_reasons.join('; ') }}",
+            "message_id": "={{ $json.message_id }}",
+            "fingerprint": "={{ $json.fingerprint }}"
           },
-          "matchingColumns": [],
+          "matchingColumns": [
+            "message_id"
+          ],
           "schema": [
-            {
-              "id": "message_id",
-              "displayName": "message_id",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true
-            },
             {
               "id": "sender",
               "displayName": "sender",
@@ -214,8 +219,128 @@
               "canBeUsedToMatch": true
             },
             {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
               "id": "fingerprint",
               "displayName": "fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "c2202601-0000-4000-8000-000000000010"
+    },
+    {
+      "name": "Get Existing Records",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1580,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Records"
+        },
+        "options": {}
+      },
+      "id": "c2202601-0000-4000-8000-000000000011",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Skip Existing Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const incoming = $('Filter Duplicate Or Missing Key').all();\nconst existing = $input.all();\nconst existingIds = new Set(existing.map(item => item.json.message_id).filter(Boolean));\nconst existingHashes = new Set(existing.map(item => item.json.fingerprint).filter(Boolean));\nconst newRecords = [];\nfor (const item of incoming) {\n  const { message_id, fingerprint } = item.json;\n  if (!message_id || !fingerprint || existingIds.has(message_id) || existingHashes.has(fingerprint)) continue;\n  newRecords.push({ json: item.json });\n  existingIds.add(message_id);\n  existingHashes.add(fingerprint);\n}\nreturn newRecords;"
+      },
+      "id": "c2202601-0000-4000-8000-000000000012"
+    },
+    {
+      "name": "Save Triage Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        2020,
+        0
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Records"
+        },
+        "options": {
+          "cellFormat": "RAW"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sender": "={{ $json.sender }}",
+            "company": "={{ $json.company }}",
+            "request_type": "={{ $json.request_type }}",
+            "urgency": "={{ $json.urgency }}",
+            "message_id": "={{ $json.message_id }}",
+            "fingerprint": "={{ $json.fingerprint }}",
+            "decision": "={{ $json.decision }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sender",
+              "displayName": "sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -241,8 +366,17 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "decision",
-              "displayName": "decision",
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fingerprint",
+              "displayName": "fingerprint",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -250,8 +384,8 @@
               "canBeUsedToMatch": true
             },
             {
-              "id": "reason",
-              "displayName": "reason",
+              "id": "decision",
+              "displayName": "decision",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -261,24 +395,11 @@
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": false
-        },
-        "options": {},
-        "resource": "row",
-        "operation": "insert"
+        }
       },
-      "id": "ff7518ef-ea48-4b34-a481-8828096a2e44",
-      "name": "Save Triage Row",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        1800,
-        144
-      ],
-      "notesInFlow": true,
-      "notes": "Store unique Candidate/Review records with their status and reason. Review is not authorization to act. No tickets are created."
+      "id": "c2202601-0000-4000-8000-000000000013"
     }
   ],
-  "pinData": {},
   "connections": {
     "Run 20 Sample Emails": {
       "main": [
@@ -306,7 +427,25 @@
       "main": [
         [
           {
+            "node": "Safety Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safety Gate": {
+      "main": [
+        [
+          {
             "node": "Extract Request Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Blocked Email",
             "type": "main",
             "index": 0
           }
@@ -339,7 +478,7 @@
       "main": [
         [
           {
-            "node": "Evaluate All 20",
+            "node": "Evaluate Classified Emails",
             "type": "main",
             "index": 0
           },
@@ -352,6 +491,17 @@
       ]
     },
     "Filter Duplicate Or Missing Key": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Records": {
       "main": [
         [
           {
@@ -376,9 +526,7 @@
   },
   "active": false,
   "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate"
+    "executionOrder": "v1"
   },
-  "nodeGroups": [],
-  "tags": []
+  "pinData": {}
 }
