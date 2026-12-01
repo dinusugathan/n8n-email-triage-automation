@@ -179,6 +179,177 @@
       ],
       "notesInFlow": true,
       "notes": "Append all 20 sample rows to Records, including duplicate and review examples. Repeat executions append another 20 rows. This is a demonstration table, not a ticket queue."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep discarded rows visible in upstream execution results. Explicitly link surviving items.\nreturn $input.all().flatMap((item,i)=>item.json.decision!=='Duplicate'&&item.json.message_id&&item.json.fingerprint?[{json:item.json,pairedItem:{item:i}}]:[]);"
+      },
+      "id": "95549602-d1b6-4fb3-80ee-fafbdb63b5b0",
+      "name": "Filter Duplicate Or Missing Key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "SELECT_DEDUPLICATED_RECORDS_TABLE_ID"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "message_id",
+              "keyValue": "={{ $json.message_id }}",
+              "condition": "eq"
+            },
+            {
+              "keyName": "fingerprint",
+              "keyValue": "={{ $json.fingerprint }}",
+              "condition": "eq"
+            }
+          ]
+        },
+        "resource": "row",
+        "matchType": "anyCondition"
+      },
+      "id": "e2bdb4cd-cc79-4a15-ba1f-c535e2a7689e",
+      "name": "Skip Existing Rows",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        336
+      ],
+      "notesInFlow": true,
+      "notes": "Select the same Deduplicated Records table in this node and Save Triage Row. ANY (OR): match message ID or fingerprint. Lookup and insert are not atomic."
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "SELECT_DEDUPLICATED_RECORDS_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message_id": "={{ $json.message_id }}",
+            "sender": "={{ $json.sender }}",
+            "company": "={{ $json.company }}",
+            "subject": "={{ $json.subject }}",
+            "fingerprint": "={{ $json.fingerprint }}",
+            "request_type": "={{ $json.request_type }}",
+            "urgency": "={{ $json.urgency }}",
+            "decision": "={{ $json.decision }}",
+            "reason": "={{ $json.reason }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sender",
+              "displayName": "sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fingerprint",
+              "displayName": "fingerprint",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "request_type",
+              "displayName": "request_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgency",
+              "displayName": "urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {},
+        "resource": "row",
+        "operation": "insert"
+      },
+      "id": "ff7518ef-ea48-4b34-a481-8828096a2e44",
+      "name": "Save Triage Row",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1800,
+        336
+      ],
+      "notesInFlow": true,
+      "notes": "Store unique Candidate/Review records with their status and reason. Review is not authorization to act. No tickets are created."
     }
   ],
   "pinData": {},
@@ -248,6 +419,33 @@
           },
           {
             "node": "Save All Results",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Filter Duplicate Or Missing Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Duplicate Or Missing Key": {
+      "main": [
+        [
+          {
+            "node": "Skip Existing Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip Existing Rows": {
+      "main": [
+        [
+          {
+            "node": "Save Triage Row",
             "type": "main",
             "index": 0
           }

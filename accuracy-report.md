@@ -21,6 +21,6 @@ Company identification uses a domain lookup in code, not the model. The V2 promp
 
 ## What was not tested
 - Execution 33 preceded table insertion and the current sample-only simplification. The extraction and scoring logic remains unchanged; the new export has not been rerun in n8n. Verify Records insertion with a fresh run.
-- Gmail, live-only storage, persistent duplicate lookup and the live rejection branch have been removed from the current assessment demo. Sample 13 is still flagged but classified deliberately for benchmark scoring.
+- Gmail and live rejection were removed from the assessment demo. The persistent duplicate branch has been restored for samples; neither its table insertion nor sequential repeat prevention has been verified in n8n. Sample 13 is still flagged but classified deliberately for benchmark scoring.
 - One run per email. Model variability was not measured.
 - The 20 samples were written alongside the rules, so this is a demonstration, not an independent accuracy study.
